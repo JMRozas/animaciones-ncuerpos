@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animaciones 3D: exoplanetas y sistemas estelares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Misma línea visual que «Órbitas del sistema solar» (Web/sistema-solar): negro azulado, lienzo a la
+   izquierda y panel de mandos a la derecha; por debajo de 960 px, lienzo arriba y mandos debajo. */
+:root{color-scheme:dark;--bg:#05070e;--bg2:#0c1020;--line:#1f2640;--ink:#e8ebf5;--mute:#9aa3c0;--acc:#ffcf6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding-bottom:12px}.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{margin:10px 0 0;color:var(--mute);max-width:78ch}
+.apartados{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;font-size:14px}
+.apartados button{background:none;border:0;padding:0 0 2px;color:var(--mute);border-bottom:1px solid transparent;cursor:pointer}
+.apartados button:hover{color:var(--ink);border-bottom-color:var(--mute)}
+.apartados button[aria-current=page]{color:var(--acc);border-bottom-color:var(--acc)}
+.apartados button:disabled{opacity:.45;cursor:default;border-bottom-color:transparent;color:var(--mute)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+.stage.sinpanel{grid-template-columns:minmax(0,1fr) 0}.stage.sinpanel .panel{display:none}
+.fig{position:relative;min-height:560px;height:min(78vh,860px);background:radial-gradient(circle at 50% 50%,#0d1328 0,#05070e 70%);overflow:hidden}
+.stage:fullscreen .fig{height:100vh}.stage:fullscreen .panel{max-height:100vh}
+.fig canvas.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.fig canvas.gl:active{cursor:grabbing}
+.etq{position:absolute;inset:0;pointer-events:none}
+.fuera{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.fuera div{position:absolute;font:11.5px Inter,system-ui,sans-serif;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 3px #000,0 0 6px #000;display:flex;align-items:center;gap:3px}
+.fuera b{display:inline-block;font-size:13px}
+.lbl{font:12px/1.2 Inter,sans-serif;color:#dfe4f5;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none}
+.lbl span{display:inline-block;transform:translate(calc(50% + 9px),-9px)}
+.lbl.st{color:var(--acc);font-weight:600}.lbl.ref{color:#7d86a6;font-size:11px}
+.hud{position:absolute;left:16px;top:14px;pointer-events:none;max-width:calc(100% - 140px)}
+.hud .d{font:300 clamp(22px,2.8vw,32px)/1.08 "Inter Tight",sans-serif}
+.hud .s{color:var(--mute);font-size:13px;max-width:min(620px,70vw)}
+.esq{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:6}
+.esq .btn{min-height:34px;padding:4px 10px;font-size:13px;background:rgba(20,26,48,.85)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+.curvas{position:absolute;left:12px;right:12px;bottom:12px;height:150px;background:rgba(8,11,22,.86);border:1px solid var(--line);border-radius:10px;display:none}
+.curvas .cerrar{position:absolute;top:2px;right:4px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--mute);font-size:18px;line-height:1;cursor:pointer;z-index:2}
+.curvas .cerrar:hover{background:rgba(255,255,255,.08);color:var(--ink,#fff)}
+.ranuraTV{margin-top:14px}
+details.pleg h3{font-size:13px;font-weight:500;color:var(--mute);margin:8px 0 4px}
+.curvas canvas{width:100%;height:100%;display:block}
+.panel{background:var(--bg2);border-left:1px solid var(--line);padding:16px;overflow:auto;max-height:min(78vh,860px)}
+.panel h2{font-size:13px;font-family:Inter,sans-serif;font-weight:600;color:var(--mute);margin:18px 0 8px}
+.panel h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#141a30;cursor:pointer}
+.btn:hover{border-color:#3a4570}.btn[aria-pressed=true]{background:#2a2410;border-color:var(--acc);color:var(--acc)}
+.btn.chico{min-height:32px;padding:3px 9px;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+select,.num{min-height:36px;border-radius:8px;border:1px solid var(--line);background:#0a0e1c;padding:4px 8px}
+.spd{font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:14px;line-height:1.35}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.sch{display:flex;gap:6px}.sch input{flex:1;min-height:40px;font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0a0e1c}
+.filtros{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;font-size:14px;margin-top:8px}
+details.pleg{border:1px solid var(--line);border-radius:8px;margin-top:12px;padding:6px 10px}
+details.pleg summary{cursor:pointer;font-size:14px;color:var(--mute)}details.pleg summary b{color:var(--acc);font-weight:500}
+details.pleg[open] summary{margin-bottom:6px}
+#eSelTit{font-size:14px;margin:12px 0 4px;color:var(--acc);font-weight:500}
+.lista{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.lista button{display:flex;width:100%;gap:8px;justify-content:space-between;background:none;border:0;border-bottom:1px solid #161c33;padding:6px 10px;text-align:left;cursor:pointer;font-size:14px}
+.lista button:hover,.lista button.sel{background:#1a2140}.lista button.sel{color:var(--acc)}
+.lista .c{color:var(--mute);font-size:12px;white-space:nowrap}
+.msg{color:var(--mute);font-size:13px;min-height:1.2em;margin-top:4px}
+.ficha{font-size:14px}.ficha table{width:100%;border-collapse:collapse;margin-top:4px}
+.ficha td{padding:2px 0;vertical-align:top}.ficha td+td{text-align:right}
+.ficha .nota{color:var(--mute);font-size:12.5px;margin-top:6px}
+.pl{border-collapse:collapse;width:100%;font-size:13px}
+.pl th{color:var(--mute);font-weight:500;text-align:right;padding:2px 3px;border-bottom:1px solid var(--line)}
+.pl td{text-align:right;padding:2px 3px;border-bottom:1px solid #161c33}.pl td:first-child,.pl th:first-child{text-align:left}
+.pl tr{cursor:pointer}.pl tbody tr:hover{background:#1a2140}
+.sup{color:#e8a25a}
+.info{position:absolute;right:14px;top:56px;z-index:5;width:min(340px,calc(100% - 28px));max-height:calc(100% - 230px);overflow:auto;font-size:14px;background:rgba(10,14,28,.94);border:1px solid #3a4570;border-radius:10px;padding:12px 14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.info .x{float:right;width:32px;height:32px;margin:-4px -6px 0 8px;border-radius:8px;border:1px solid var(--line);background:#141a30;cursor:pointer;font-size:19px;line-height:1}
+.info b{font-size:16px}.info table{width:100%;border-collapse:collapse;margin-top:6px}
+.info td{padding:2px 0}.info td+td{text-align:right}
+.info .nota{color:var(--mute);font-size:12.5px;margin-top:6px}
+[hidden]{display:none!important}
+.estVis{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 8px;margin-top:6px;font-size:12.5px}
+.estVis label{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute)}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(max-width:960px){.stage{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);max-height:none}.fig{height:68vh;min-height:380px}}
+.txt{max-width:1240px}.txt h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 40px}
+.cols p{margin:0 0 12px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.avisos{margin:4px 0 8px;padding-left:18px;font-size:13px;color:#e8c08a}.avisos li{margin:3px 0}
+#eForm .num,#eForm select,#kForm .num,#kForm select{width:100%}
+#eForm{grid-template-columns:minmax(0,1fr) minmax(96px,8.5em)}#eForm label{overflow-wrap:anywhere}
+#kForm{grid-template-columns:1fr;gap:2px 8px}#kForm label{margin-top:4px}
+#eLista button{flex-direction:column;align-items:flex-start;gap:0}#eLista .c{white-space:normal}
+</style>
+</head>
+<body>
+<header class="band top">
+<nav class="apartados" aria-label="Apartados">
+<button id="tabExo" aria-current="page">Exoplanetas conocidos</button>
+<button id="tabEst">Sistemas estelares</button>
+<button id="tabFic">Casos ficticios</button>
+<button id="tabEdi">Sistema a medida</button>
+<button id="tabKer">Entorno de un agujero negro</button>
+</nav>
+<h1>Animaciones 3D: exoplanetas y sistemas estelares</h1>
+<p id="intro">Sistemas planetarios del catálogo de exoplanetas confirmados, con sus órbitas keplerianas calculadas en tiempo real a partir de los elementos orbitales publicados. Arrastra para girar la vista, usa la rueda o pellizca para acercarte o alejarte (con el botón derecho se desplaza el centro) y pulsa sobre un cuerpo para ver su ficha.</p>
+</header>
+
+<section class="stage" id="stage">
+<div class="fig" id="fig">
+<canvas class="gl" id="cv" aria-label="Animación tridimensional del sistema planetario elegido"></canvas>
+<div class="etq" id="etq"></div>
+<div class="hud"><div class="d" id="hudT">—</div><div class="s" id="hudS"></div><div class="s" id="hudF"></div></div>
+<div class="esq"><button class="btn" id="bPanel" title="Ocultar o mostrar el panel de mandos">Ocultar mandos</button><button class="btn" id="bFs">Pantalla completa</button></div>
+<div class="load" id="load">Cargando el catálogo…</div>
+<div class="info" id="info" role="dialog" aria-label="Ficha del cuerpo"></div>
+<div class="curvas" id="curvas"><button class="cerrar" id="cerrarCurvas" title="Quitar la gráfica" aria-label="Quitar la gráfica">×</button><canvas id="cvC" aria-label="Curva de luz y velocidad radial de la estrella"></canvas></div>
+</div>
+<aside class="panel" id="panel">
+<div id="pnEst" hidden>
+<details class="pleg" id="dEstSis"><summary>Sistema: <b id="estAct">—</b></summary>
+<h3>Familia</h3>
+<div class="row" id="estFam"></div>
+<h3>Sistema</h3>
+<div class="row" id="estSis"></div>
+</details>
+<div class="ranuraTV" data-m="est"></div>
+<h2>Seguimiento</h2>
+<div class="filtros"><label for="estSeg">Centrar en</label><select id="estSeg"></select></div>
+<div id="estPrec" hidden>
+<div class="filtros"><label for="estCur">Estrella de las curvas</label><select id="estCur"></select></div>
+<div class="spd" style="margin-top:8px">Precesión relativista de la estrella de las curvas: <b id="precv"></b></div>
+<input type="range" id="prec" min="0" max="3" step="1" value="1" aria-label="Factor de la precesión relativista">
+<div class="spd" style="margin-top:8px">Estrellas visibles: <b id="estVisN"></b></div>
+<div class="row"><button class="btn chico" id="estTodas">Todas</button><button class="btn chico" id="estNinguna">Ninguna</button><button class="btn chico" id="estSola">Solo la de las curvas</button></div>
+<div class="estVis" id="estVis" aria-label="Estrellas visibles"></div>
+</div>
+</div>
+<div id="pnFic" hidden>
+<details class="pleg" id="dCaso"><summary>Caso: <b id="fCasoAct">—</b></summary>
+<div class="row" id="fCasos"></div>
+</details>
+<div class="msg" id="fMsg"></div>
+<div class="filtros">
+<label for="fSim">Simulación</label><select id="fSim"></select>
+</div>
+<div class="ranuraTV" data-m="fic"></div>
+<h2>Seguimiento</h2>
+<div class="filtros">
+<label for="fMarco">Marco</label><select id="fMarco"></select>
+<label for="fCentro">Centrar en</label><select id="fCentro"></select>
+<label for="fCurva">Cuerpo de las curvas</label><select id="fCurva"></select>
+<label for="fGraf">Gráfica</label><select id="fGraf"><option value="t">Excentricidad e inclinación frente al tiempo</option><option value="fase">Espacio de fases: v_r frente a r</option><option value="no">Ninguna</option></select>
+</div>
+<label class="chk" style="margin-top:6px" title="Sin ella, el recuadro abarca al menos ±1 % de r y de la velocidad orbital: una órbita casi circular (e ≲ 0,01) se ve a su tamaño relativo real. Con ella, se amplían las variaciones más pequeñas (perturbaciones de m/s)."><input type="checkbox" id="fAjus">Espacio de fases: escala ajustada a los datos</label>
+<div class="spd" style="margin-top:8px">Estela: <b id="fEstv"></b></div>
+<input type="range" id="fEst" min="0" max="50" step="1" value="21" aria-label="Longitud de la estela">
+<label class="chk"><input type="checkbox" id="fOsc" checked>Órbita osculadora del cuerpo de las curvas</label>
+</div>
+<div id="pnEdi" hidden>
+<details class="pleg" id="dPlant"><summary>Plantilla: <b id="ePlantAct">—</b></summary>
+<div class="row" id="ePlant"></div>
+</details>
+<div class="msg" id="eMsg"></div>
+<div class="ranuraTV" data-m="edi"></div>
+<h2>Seguimiento</h2>
+<div class="filtros">
+<label for="eCentro">Centrar en</label><select id="eCentro"></select>
+<label for="eCurva">Cuerpo de las curvas</label><select id="eCurva"></select>
+<label for="eGraf">Gráfica</label><select id="eGraf"><option value="t">Distancia y energía frente al tiempo</option><option value="fase">Espacio de fases: v_r frente a r</option><option value="no">Ninguna</option></select>
+</div>
+<label class="chk" style="margin-top:6px" title="Sin ella, el recuadro abarca al menos ±1 % de r y de la velocidad orbital: una órbita casi circular (e ≲ 0,01) se ve a su tamaño relativo real. Con ella, se amplían las variaciones más pequeñas (perturbaciones de m/s)."><input type="checkbox" id="eAjus">Espacio de fases: escala ajustada a los datos</label>
+<div class="spd" style="margin-top:8px">Estela: <b id="eEstv"></b></div>
+<input type="range" id="eEst" min="0" max="37" step="1" value="21" aria-label="Longitud de la estela">
+<details class="pleg" id="dCuerpos"><summary>Cuerpos: <b id="eNcuerpos">—</b></summary>
+<div class="lista" id="eLista" aria-label="Cuerpos del sistema"></div>
+<div id="eSelBloque" hidden>
+<h3 id="eSelTit"></h3>
+<div class="filtros" id="eForm"></div>
+<div class="msg" id="eAyuda"></div>
+<div class="row" style="margin-top:6px"><button class="btn chico" id="eQuitar">Quitar este cuerpo</button></div>
+</div>
+</details>
+<details class="pleg" id="dAnadir"><summary>Añadir cuerpo</summary>
+<div class="filtros">
+<label for="eTipo">Tipo</label><select id="eTipo"></select>
+<label for="ePadre">Alrededor de</label><select id="ePadre"></select>
+</div>
+<div class="row" style="margin-top:6px"><button class="btn chico" id="eAdd">Añadir</button></div>
+<div class="msg">Se añade en una órbita por defecto y se abre su ficha para ajustar la distancia (en ua, en radios de Hill o en límites de Roche del cuerpo alrededor del que orbita), la excentricidad y la inclinación.</div>
+</details>
+<h2>Física</h2>
+<div class="filtros">
+<label for="eRel">Relatividad</label><select id="eRel"><option value="1">Automática (1PN y 2,5PN donde importan)</option><option value="0">Desactivada (newtoniana)</option></select>
+</div>
+<div class="msg" id="eRelAy">1PN (precesión del pericentro) en cada par con GM/(rc²) &gt; 10⁻⁵; 2,5PN (emisión de ondas gravitatorias) solo entre agujeros negros y estrellas de neutrones. El arrastre del disco solo se calcula en los discos de agujeros negros supermasivos.</div>
+<div class="row" style="margin-top:8px"><button class="btn chico" id="eGuardar">Guardar el sistema (JSON)</button><button class="btn chico" id="eCargar">Cargar un sistema</button></div>
+<input type="file" id="eFich" accept=".json,application/json" hidden>
+</div>
+<div id="pnKer" hidden>
+<details class="pleg" id="dKPlant"><summary>Plantilla: <b id="kPlantAct">—</b></summary>
+<div class="row" id="kPlant"></div>
+</details>
+<div class="ranuraTV" data-m="ker"></div>
+<h2>Agujero negro</h2>
+<div class="filtros"><label for="kMasa">Masa</label><select id="kMasa"></select></div>
+<div class="spd" style="margin-top:8px">Espín a = J/(GM²/c): <b id="kAv"></b></div>
+<input type="range" id="kA" min="-0.998" max="0.998" step="0.001" value="0.9" aria-label="Espín del agujero negro">
+<details class="pleg" id="dKPart"><summary>Partículas de prueba: <b id="kNpart">—</b></summary>
+<div class="row" id="kLista"></div>
+<div class="filtros" id="kForm"></div>
+<div class="msg" id="kAyuda"></div>
+<div class="row" style="margin-top:6px"><button class="btn chico" id="kAdd">Añadir partícula</button><button class="btn chico" id="kQuitar">Quitar la elegida</button></div>
+</details>
+<h2>Dibujo</h2>
+<label class="chk"><input type="checkbox" id="kRad" checked>Horizonte, órbitas circulares estables más internas y órbita de fotones</label>
+<label class="chk"><input type="checkbox" id="kErg" checked>Ergosfera</label>
+<div class="spd" style="margin-top:8px">Estela: <b id="kEstv"></b></div>
+<input type="range" id="kEst" min="0" max="36" step="1" value="30" aria-label="Longitud de la estela">
+<div class="filtros" style="margin-top:8px"><label for="kNewt">Mecánica</label><select id="kNewt"><option value="rel">Relativista (Kerr)</option><option value="newt">Newtoniana</option><option value="ambas">Ambas a la vez</option></select></div>
+<div class="msg">Newtoniana: la misma partícula (mismo r₀, misma dirección de la velocidad y f veces la velocidad circular de Kepler) en el potencial −GM/r; marcador hueco, estela discontinua y color complementario del de la partícula relativista. Se detiene en r = 2 GM/c².</div>
+</div>
+<div id="pnExo">
+<details class="pleg" id="dExoSis"><summary>Sistema: <b id="exoAct">—</b></summary>
+<form class="sch" id="sf"><input id="sq" list="dl" placeholder="TRAPPIST-1, 51 Peg, HD 80606…" autocomplete="off" aria-label="Buscar una estrella"><button class="btn">Ir</button></form>
+<datalist id="dl"></datalist>
+<div class="msg" id="smsg"></div>
+<div class="row" id="dest" style="margin-top:4px"></div>
+<div class="filtros">
+<label for="fN">Planetas</label><select id="fN"><option value="1">1 o más</option><option value="2">2 o más</option><option value="3" selected>3 o más</option><option value="4">4 o más</option><option value="5">5 o más</option><option value="6">6 o más</option></select>
+<label for="fM">Método</label><select id="fM"><option value="">Todos</option><option value="T">Tránsito</option><option value="V">Velocidad radial</option><option value="I">Imagen directa</option><option value="M">Microlente</option><option value="P">Cronometraje de púlsares</option><option value="otros">Otros</option></select>
+<label for="fD">Distancia</label><select id="fD"><option value="10">≤ 10 pc</option><option value="25">≤ 25 pc</option><option value="50">≤ 50 pc</option><option value="100">≤ 100 pc</option><option value="1e9" selected>Cualquiera</option></select>
+<label for="fO">Orden</label><select id="fO"><option value="n">Número de planetas</option><option value="d">Distancia</option><option value="a">Nombre</option></select>
+</div>
+<div class="lista" id="lista" role="listbox" aria-label="Sistemas que cumplen los filtros"></div>
+<div class="msg" id="lmsg"></div>
+</details>
+<div class="ranuraTV" data-m="exo"></div>
+</div>
+
+<div id="anclaTV"></div>
+<div id="bloqueTV">
+<h2>Tiempo</h2>
+<div class="row"><button class="btn" id="play" aria-pressed="true">Pausa</button><button class="btn" id="rev" aria-pressed="false">Hacia atrás</button><button class="btn" id="hoy">Hoy</button></div>
+<input type="range" id="spd" min="-3" max="5" step="0.02" value="0" aria-label="Velocidad de la animación">
+<div class="spd" id="spdv"></div>
+
+<h2>Vista</h2>
+<div class="row"><button class="btn" id="vT" title="Cámara en la dirección de la Tierra: plano del cielo">Desde la Tierra</button><button class="btn" id="vP" title="Cámara sobre el polo del plano orbital de referencia">Polar</button><button class="btn" id="vO">Oblicua</button></div>
+<label class="chk" style="margin-top:6px"><input type="checkbox" id="oOr" checked><span id="oOrT">Órbitas</span></label>
+<label class="chk"><input type="checkbox" id="oNm" checked>Nombres</label>
+<div class="soloExo">
+<label class="chk"><input type="checkbox" id="oHz" checked>Zona habitable (Kopparapu et al. 2013, 2014)</label>
+<label class="chk"><input type="checkbox" id="oSS">Órbitas del sistema solar a la misma escala, como referencia</label>
+</div>
+<div class="soloEst soloEdi" hidden>
+<label class="chk"><input type="checkbox" id="oRo" checked>Lóbulos de Roche (equipotencial crítica que pasa por L1)</label>
+<label class="chk"><input type="checkbox" id="oDi" checked>Disco de acreción, con espirales de marea y mancha brillante</label>
+<label class="chk"><input type="checkbox" id="oL1" checked>Chorro de gas desde L1</label>
+<label class="chk"><input type="checkbox" id="oJe" checked>Chorros relativistas</label>
+<label class="chk soloEstDisco"><input type="checkbox" id="oPu" checked>Haz del púlsar (solo con la animación lenta)</label>
+</div>
+<label class="chk noFic"><input type="checkbox" id="oTi" checked>Dirección de la Tierra</label>
+<label class="chk"><input type="checkbox" id="oCu" checked><span id="oCuT">Curva de luz y velocidad radial de la estrella</span></label>
+<div class="soloExo">
+<div class="spd" style="margin-top:6px">Aumento del radio de los planetas: <b id="kpv"></b></div>
+<input type="range" id="kp" min="0" max="3.5" step="0.05" value="0" aria-label="Aumento del radio de los planetas">
+</div>
+<div class="spd"><span id="ksT">Aumento del radio de la estrella</span>: <b id="ksv"></b></div>
+<input type="range" id="ks" min="0" max="2" step="0.05" value="0" aria-label="Aumento del radio de las estrellas">
+<div class="ley soloExo" id="ley" style="margin-top:8px"></div>
+</div>
+
+<div id="obs"></div>
+<h2>Ficha del sistema</h2>
+<div class="ficha" id="ficha"></div>
+</aside>
+</section>
+
+<section class="band txt soloEst" hidden id="txtEst">
+<h2>Sistemas estelares: qué representa y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Datos.</b> Los mismos parámetros que usan los programas de Python\Sistemas estelares (binarias_reales.py, binarias_x.py y estrellas_s.py), con sus referencias en la ficha de cada sistema. Cada par sigue una órbita kepleriana; en los sistemas jerárquicos (Alfa Centauri, Algol, Cástor, Mizar), cada nivel se trata como un par aislado que gira alrededor del centro de masas del nivel superior.</p>
+<p><b>Orientación.</b> En las binarias visuales y en las estrellas S se conocen i, Ω y ω, y la órbita está orientada como en el cielo (constantes de Thiele-Innes): con «Desde la Tierra», el norte queda arriba y el este a la izquierda. En las binarias espectroscópicas, en las de rayos X y en Gaia BH1-3 falta Ω (y a veces i, ω o la fase): se toma Ω = 0 y la ficha avisa de cada valor supuesto.</p>
+<p><b>Binarias de rayos X.</b> La forma de la estrella donante es la equipotencial de Roche que llena (Her X-1 y Sco X-1) o la que pasa por su radio en dirección a L1 (Cyg X-1), calculada en el sistema que gira con la binaria. El chorro es la trayectoria balística desde L1 (Lubow y Shu 1975). El disco va del radio interior (ISCO, superficie o radio magnetosférico) a 0,9 veces el lóbulo de Roche del acretor, como en binarias_x.py; en Cyg X-1, que acreta sobre todo del viento, el disco real es probablemente menor. El color sigue la temperatura del modelo de Shakura y Sunyaev, en escala logarítmica.</p>
+<p><b>Espirales y mancha brillante.</b> Son una representación guiada por la física, no una simulación hidrodinámica: dos brazos de marea (m = 2), estacionarios en el sistema que gira con la binaria, con un ángulo de paso de 25° y una amplitud que crece con el cociente de masas q y hacia el borde del disco; la mancha brillante está en el punto en que el chorro balístico alcanza el borde. Los chorros relativistas (Cyg X-1 en estado duro, Sco X-1) se dibujan perpendiculares al disco, con una longitud simbólica; el movimiento de sus nudos no está a escala temporal.</p>
+<p><b>Curvas.</b> En las binarias, la luz a 550 nm de las estrellas como discos con oscurecimiento hacia el borde lineal (u = 0,55), sin efecto elipsoidal ni reflexión, y la velocidad radial de cada estrella (positiva si se aleja). En las binarias de rayos X, si la fuente de rayos X, tratada como puntual, queda tapada por la donante. En Sgr A*, la distancia a Sgr A* y la velocidad radial de la estrella elegida en «Estrella de las curvas» (o al pulsar sobre ella), newtoniana y con el corrimiento al rojo gravitatorio y el Doppler transversal, (v²/2 + GM/r)/c.</p>
+<p><b>Precesión de S2.</b> El periastro avanza Δω = 6πGM/[c²a(1 − e²)] por órbita (unos 12′ en S2, medidos por GRAVITY en 2020). El deslizador permite multiplicarla por 10 o por 100 para verla.</p>
+</div>
+</section>
+
+<section class="band txt soloFic" hidden id="txtFic">
+<h2>Casos ficticios: qué representa y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Origen.</b> Son las integraciones de N cuerpos de ficticios_rebound.py (REBOUND), con sus parámetros por defecto. Ese programa solo guarda figuras y vídeos en 2D; para verlas en 3D, exportar_animaciones_3d.py repite una vez cada integración, sin tocar sus figuras ni sus vídeos, y registra las posiciones de todos los cuerpos y sus elementos osculadores respecto al primero en cada instante que el caso guarda. Se conservan las cuatro últimas simulaciones de cada caso: la de su vídeo y las de su figura principal.</p>
+<p><b>Reproducción.</b> Entre dos instantes guardados, si el intervalo es mayor que P/8 y los elementos orbitales cambian poco (Δa &lt; 20 %, Δe &lt; 0,1), cada cuerpo se propaga con la ecuación de Kepler interpolando los elementos (a, e, i, Ω y el vector excentricidad) entre los dos instantes; la curva pasa exactamente por las posiciones guardadas. Si no, se usa una interpolación cúbica de Hermite con las velocidades. Cuando el intervalo entre instantes es mucho mayor que el periodo orbital (Kozai-Lidov, circumbinario polar), lo que interesa es la órbita osculadora, cuya forma y orientación evolucionan de verdad; por eso puede dibujarse la del cuerpo elegido en «Cuerpo de las curvas». La gráfica puede mostrar e e i frente al tiempo o el espacio de fases (v_r frente a r, o |v| frente a r) respecto al cuerpo central.</p>
+<p><b>Marco que gira.</b> Gira alrededor del eje perpendicular al plano de referencia con el ángulo del cuerpo elegido visto desde el primero, como el marco rotante de la figura de los coorbitales: así aparecen el renacuajo y la herradura. Las estelas también se dibujan en ese marco.</p>
+<p><b>Unidades.</b> Las de cada simulación: ua y años (Kozai, coorbitales, salto, binarias, polar, planeta doble, luna de luna) o unidades con G = 1 (ocho, cadena, lunas anidadas). Las curvas muestran la excentricidad y la inclinación osculadoras del cuerpo elegido respecto al primero, en toda la simulación, con un cursor en el instante actual.</p>
+</div>
+</section>
+
+<section class="band txt soloKer" hidden id="txtKer">
+<h2>Entorno de un agujero negro: qué representa y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Física.</b> Cada partícula sigue una geodésica temporal de la métrica de Kerr, la solución exacta de la relatividad general para un agujero negro en rotación sin carga. Se integran las ecuaciones de Hamilton en coordenadas de Boyer-Lindquist con Runge-Kutta de 4.º orden en el tiempo propio; la energía E, el momento angular L_z y la constante de Carter Q se conservan, y la ficha muestra |2H + 1| como comprobación. Las partículas no tienen masa propia (no se atraen entre sí ni emiten ondas gravitatorias).</p>
+<p><b>Tiempo.</b> La animación avanza con el tiempo t de un observador lejano. Una partícula que cae se va frenando al acercarse al horizonte y no llega a cruzarlo para ese observador; en su propio tiempo, en cambio, lo cruza en un intervalo finito, que la ficha indica. La curva inferior muestra dt/dτ, el cociente entre ambos tiempos.</p>
+<p><b>Dibujo.</b> Las posiciones se representan con x = √(r² + a²) sen θ cos φ, y = r cos θ, de modo que el horizonte es un elipsoide. Los radios característicos (horizonte, ergosfera, órbita circular de fotones, órbita circular estable más interna o ISCO) son los de Bardeen, Press y Teukolsky (1972). La masa solo cambia la escala: todo se expresa en GM/c² y GM/c³ y se convierte a km y a segundos.</p>
+<p><b>Lo que no está.</b> El flujo de acreción real alrededor de Sgr A* es un plasma caliente y turbulento que solo se describe con simulaciones magnetohidrodinámicas relativistas, y la imagen que vería un observador (sombra, anillo de fotones, lente gravitatoria) requiere trazar los rayos de luz: ambas cosas quedan para el simulador de viaje relativista. El espín de Sgr A* no está medido: las plantillas usan valores ilustrativos.</p>
+</div>
+</section>
+<section class="band txt soloEdi" hidden id="txtEdi">
+<h2>Sistema a medida: qué calcula y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Cómo se usa.</b> Parte de una plantilla o de un sistema vacío. Cada cuerpo se añade con valores típicos de su tipo (masa, radio y temperatura) y en una órbita alrededor de un cuerpo anterior o del centro de masas de todos los anteriores; la distancia inicial se elige sola: una estrella junto a un objeto compacto llenando su lóbulo de Roche, un planeta en la zona templada de su estrella, una luna a una décima del radio de Hill de su planeta. Todo se puede cambiar después; cada cambio reinicia la simulación y el botón «Reiniciar» vuelve al instante inicial. El último sistema se recuerda en el navegador y se puede guardar en un fichero JSON.</p>
+<p><b>Integración.</b> Problema de N cuerpos con el integrador de Hermite de 4.º orden (Makino y Aarseth 1992) y paso común adaptativo: 0,02 veces el menor tiempo de caída libre o de cruce entre pares. La curva inferior muestra el error relativo de la energía, que permite juzgar la precisión.</p>
+<p><b>Relatividad.</b> Con «Relatividad: automática», a cada par con GM/(rc²) &gt; 10⁻⁵ se le añade la aceleración relativa 1PN en coordenadas armónicas (Blanchet 2014), que da la precesión del pericentro; el par Sol-Tierra (10⁻⁸) queda fuera. Entre agujeros negros y estrellas de neutrones se añade además la reacción de radiación 2,5PN, que reproduce las tasas de Peters (1964) para da/dt y de/dt. Cuando dos de ellos llegan a 6 GM/c², la fusión se resuelve con el modelo del simulador de ondas gravitatorias (masa y espín finales, energía radiada y modo cuasinormal). Faltan los términos 2PN, 3PN y 3,5PN, los espines y el retroceso: cerca de la fusión el resultado es cualitativo.</p>
+<p><b>Disco de un núcleo activo.</b> Solo en los agujeros negros supermasivos con disco: densidad superficial de Shakura y Sunyaev (presión del gas, opacidad de Kramers) y, en cada cruce del plano del disco, un impulso inelástico con la masa de gas barrida π R² Σ/|cos θ|. Es un modelo de orden de magnitud, sin hidrodinámica ni pérdida de masa de la estrella. En los discos de las binarias el efecto es despreciable y no se calcula. Si el sistema tiene periodos muy distintos (una luna rápida en un sistema lento), el cálculo puede no llegar a la velocidad pedida; el reloj lo indica.</p>
+<p><b>Choques y mareas.</b> Dos cuerpos que se tocan se fusionan conservando la masa y la cantidad de movimiento (no la energía). Una estrella que pasa a menos del radio de marea R★(M/M★)^⅓ de un objeto compacto se deshace y se suprime; si ese radio es menor que el de Schwarzschild, cruza el horizonte entera. Sus restos se dibujan como partículas de prueba con la dispersión de energía específica ±GM·R★/r<sub>t</sub>² (Rees 1988): la mitad queda ligada y vuelve al cabo de un tiempo que se indica en los sucesos. Un planeta o una luna dentro del límite de Roche fluido (2,44 veces ese radio) provoca un aviso, pero sigue entero.</p>
+<p><b>Discos de acreción.</b> Aparecen alrededor de un agujero negro, una estrella de neutrones o una enana blanca cuando una estrella ligada a él llena su lóbulo de Roche (aproximación de Eggleton 1983 con la separación instantánea), o siempre si se fuerza. Radio exterior: 0,9 veces el lóbulo del acretor; interior: la órbita circular estable más interna (6GM/c²) o la superficie; temperatura de Shakura y Sunyaev con la tasa de acreción indicada. La forma de la donante es la equipotencial de Roche, el chorro es balístico desde L1 y la mancha brillante está donde alcanza el disco. Las espirales de marea (m = 2) son esquemáticas. La transferencia no cambia las masas.</p>
+<p><b>Avisos.</b> Al construir el sistema se comprueban: el radio de Hill (órbitas directas estables hasta ~0,5 R<sub>H</sub>), la separación entre órbitas vecinas (2√3 radios de Hill mutuos, Gladman 1993), los semiejes críticos en binarias (Holman y Wiegert 1999), el límite de Roche, el radio de marea, el llenado del lóbulo de Roche y la velocidad frente a c, por encima de 0,01 c, porque la precesión relativista no se incluye.</p>
+</div>
+</section>
+
+<section class="band txt soloExo" id="txtExo">
+<h2>Qué representa y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Datos.</b> <span id="fuente"></span>. Para cada planeta se usan el periodo P, el semieje mayor a, la excentricidad e, la inclinación i respecto al plano del cielo, el argumento del periastro ω y el instante de tránsito o de conjunción inferior T<sub>0</sub>. Cuando falta a se deduce de P y de la masa de la estrella con la tercera ley de Kepler, y al revés. En la ficha aparecen en <span class="sup">naranja</span> los valores supuestos o deducidos.</p>
+<p><b>Cálculo.</b> Cada planeta recorre su órbita kepleriana alrededor de la estrella (problema de dos cuerpos, sin interacción entre planetas), resolviendo la ecuación de Kepler en cada fotograma. Las coordenadas siguen el convenio de Murray y Correia (2010): X e Y en el plano del cielo y Z hacia el observador, de modo que el tránsito ocurre cuando la anomalía verdadera vale f = 90° − ω. Con «Desde la Tierra» la cámara se sitúa sobre el eje Z y la imagen es la proyección en el plano del cielo.</p>
+<p><b>Lo que no se sabe.</b> El catálogo no da la longitud del nodo ascendente Ω, que solo se mide con astrometría o interferometría: todas las órbitas se dibujan con Ω = 0, de modo que las inclinaciones mutuas entre planetas son desconocidas y la orientación del sistema sobre el plano del cielo (norte y este) es arbitraria. Si falta e se toma e = 0; si falta ω, 90°; si falta i (planetas de velocidad radial), 90°, y esos planetas no se usan en la curva de luz, porque el tránsito sería ficticio. Si falta T<sub>0</sub>, la fase es arbitraria (periastro en J2000,0).</p>
+<p><b>Masas.</b> Muchos planetas de velocidad radial solo tienen masa mínima M·sen i; otros, una masa estimada con una relación masa-radio. La ficha indica la procedencia de cada una. En la velocidad radial solo interviene M·sen i, de modo que la curva no depende de esa incertidumbre.</p>
+<p><b>Curvas.</b> La curva de luz se calcula con la fracción del disco estelar tapada por cada planeta y un oscurecimiento hacia el borde cuadrático genérico (u₁ = 0,40; u₂ = 0,25), sin eclipses secundarios ni luz reflejada. La velocidad radial es la de la estrella respecto al centro de masas (positiva si se aleja), suma de las contribuciones keplerianas de cada planeta. Ambas abarcan los últimos 20 segundos de animación.</p>
+<p><b>Tamaños.</b> A escala real (aumento 1) los planetas son invisibles junto a sus órbitas salvo los más próximos a su estrella; por eso cada cuerpo lleva además un punto de tamaño fijo en pantalla. Los deslizadores aumentan el radio de los planetas y de la estrella sin cambiar las distancias. El color de la estrella es el de un cuerpo negro a su temperatura efectiva; el de los planetas indica su tamaño.</p>
+<p><b>Zona habitable.</b> Intervalo de flujo estelar en el que un planeta rocoso con atmósfera de CO₂, H₂O y N₂ podría mantener agua líquida: conservadora entre el efecto invernadero desbocado y el máximo (franja más intensa) y optimista entre la «Venus reciente» y el «Marte primitivo». Es una corona esférica; se dibuja en el plano orbital del planeta más interior. Solo se evalúa para 2600 K ≤ T<sub>ef</sub> ≤ 7200 K.</p>
+<p class="mute">Programa: Python\Exoplanetas\exportar_animaciones_3d.py. Gráficos con Three.js r147 (licencia MIT, copia local en lib/).</p>
+</div>
+</section>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/CSS2DRenderer.js"></script>
+<script src="datos/exoplanetas.js"></script>
+<script src="datos/estelares.js"></script>
+<script>
+"use strict";
+// ---------------------------------------------------------------- constantes y utilidades
+const UA_KM = 1.495978707e8, R_SOL = 6.957e5 / UA_KM, R_TIE = 6378.1 / UA_KM, M_TIE = 3.003489e-6;
+const UA_M = 1.495978707e11, JD2000 = 2451545.0, GR = Math.PI / 180, DOSPI = 2 * Math.PI;
+const U1 = 0.40, U2 = 0.25, VENTANA_S = 20;
+const $ = id => document.getElementById(id);
+// separador de millares: espacio fino (norma del SI y de la RAE), no el punto, que se confunde con decimales
+const fmt = (x, d = 2) => x == null || !isFinite(x) ? "—" : x.toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: true}).replace(/\./g, "\u202f");
+const sig = (x, n = 3) => {
+  if (x == null || !isFinite(x)) return "—";
+  if (x === 0) return "0";
+  const ex = Math.floor(Math.log10(Math.abs(x)));
+  if (ex >= 9 || ex <= -5) {           // notación científica: 5,50·10⁵⁴
+    const SUP = {"-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹"};
+    let m = x / 10 ** ex, e2 = ex;
+    if (Math.abs(+m.toFixed(n - 1)) >= 10) { m /= 10; e2++; }
+    return fmt(m, n - 1) + "·10" + String(e2).split("").map(ch => SUP[ch]).join("");
+  }
+  const d = Math.max(0, n - 1 - ex);
+  return fmt(x, Math.min(d, 8));
+};
+const jdAhora = () => Date.now() / 864e5 + 2440587.5;
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+function fechaJD(jd) {
+  const d = new Date((jd - 2440587.5) * 864e5);
+  if (isNaN(d)) return "JD " + fmt(jd, 1);
+  const y = d.getUTCFullYear(), h = String(d.getUTCHours()).padStart(2, "0"), m = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${y < 0 ? (1 - y) + " a. C." : y}, ${h}:${m} UT`;
+}
+// fecha con la precisión que se puede leer a la velocidad de la animación
+function fechaLegible(jd) {
+  const v = Math.abs(S.vel);
+  if (v < 2) return fechaJD(jd);                     // menos de 2 días por segundo: fecha y hora
+  const d = new Date((jd - 2440587.5) * 864e5);
+  if (isNaN(d)) return "JD " + fmt(jd, 0);
+  const y = d.getUTCFullYear(), Y = n => n < 1 ? (1 - n) + " a. C." : String(n);
+  if (v < 60) return `${MESES[d.getUTCMonth()]} de ${Y(y)}`;          // hasta 2 meses por segundo: mes
+  if (v < 3650) return `año ${Y(y)}`;                                   // hasta 10 años por segundo: año
+  return `año ${Y(Math.round(y / 10) * 10)} (redondeado a la década)`;
+}
+function textoDuracion(dias) {
+  const a = Math.abs(dias);
+  if (a === 0) return "0 s";
+  if (a < 1 / 1440) { const s = a * 86400; return s < 1 ? sig(s * 1000, 3) + " ms" : sig(s, 3) + " s"; }
+  if (a < 1 / 24) return fmt(a * 1440, 1) + " min";
+  if (a < 2) return fmt(a * 24, 1) + " h";
+  if (a < 730) return fmt(a, a < 20 ? 2 : 1) + " días";
+  return fmt(a / 365.25, a < 3650 ? 2 : 0) + " años";
+}
+// Color aproximado de un cuerpo negro a la temperatura T (algoritmo de T. Helland, ajuste a las tablas de M. Charity)
+function colorTeff(T) {
+  if (!T) return new THREE.Color(0xffe8c0);
+  const t = Math.min(Math.max(T, 1000), 40000) / 100;
+  let r, g, b;
+  r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  const c = v => Math.min(255, Math.max(0, v)) / 255;
+  return new THREE.Color(c(r), c(g), c(b));
+}
+const CLASES = [  // por radio (R⊕)
+  {max: 1.8, col: "#58a6ff", nom: "probablemente rocoso (< 1,8 R⊕)"},
+  {max: 4, col: "#4cc38a", nom: "subneptuno (1,8–4 R⊕)"},
+  {max: 8, col: "#b48cf2", nom: "tipo Neptuno (4–8 R⊕)"},
+  {max: 1e9, col: "#f0a35a", nom: "gigante (> 8 R⊕)"}];
+const colorPlaneta = R => R == null ? "#9aa3c0" : CLASES.find(c => R < c.max).col;
+const MET = {T: "tránsito", V: "velocidad radial", M: "microlente gravitatoria", I: "imagen directa",
+  TTV: "variaciones del instante de tránsito", ETV: "variaciones del instante de eclipse",
+  OBM: "modulación del brillo orbital", A: "astrometría", P: "cronometraje de púlsar",
+  PTV: "variaciones del instante de pulsación", D: "cinemática del disco", "?": "desconocido"};
+const PROC = {M: "masa medida", Msini: "masa mínima M·sen i", MR: "estimada con una relación masa-radio"};
+const SS = [["Mercurio", 0.387], ["Venus", 0.723], ["Tierra", 1], ["Marte", 1.524], ["Júpiter", 5.203], ["Saturno", 9.537], ["Urano", 19.19], ["Neptuno", 30.07]];
+
+// ---------------------------------------------------------------- mecánica kepleriana
+function kepler(M, e) {
+  M = ((M + Math.PI) % DOSPI + DOSPI) % DOSPI - Math.PI;
+  let E = e < 0.8 ? M : Math.PI * Math.sign(M || 1);
+  for (let k = 0; k < 40; k++) {
+    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    E -= dE;
+    if (Math.abs(dE) < 1e-12) break;
+  }
+  return E;
+}
+function prepararPlaneta(p, s) {
+  const q = Object.assign({}, p);
+  q.e = p.e || 0; q.inc = p.i * GR; q.om = p.w * GR; q.n = DOSPI / p.P;
+  q.sq = Math.sqrt(1 - q.e * q.e);
+  if (p.t0) {                                   // en T0 el planeta está delante de la estrella: u = ω + f = 90°
+    const f = Math.PI / 2 - q.om;
+    const E = 2 * Math.atan(Math.sqrt((1 - q.e) / (1 + q.e)) * Math.tan(f / 2));
+    q.M0 = E - q.e * Math.sin(E); q.tref = p.t0;
+  } else { q.M0 = 0; q.tref = JD2000; }
+  q.Rua = (p.R || 0) * R_TIE;
+  q.col = colorPlaneta(p.R);
+  const ms = s.M || 1;
+  let msini = null;                             // masa mínima en masas solares
+  if (p.M != null) msini = p.mp === "Msini" ? p.M * M_TIE : p.M * M_TIE * Math.sin(q.inc);
+  q.K = msini != null ? msini / ms * q.n * p.a / q.sq * UA_M / 86400 : 0;   // semiamplitud (m/s)
+  q.est = new Set(p.est || []);
+  q.transita = !q.est.has("i") && !q.est.has("fase") && q.Rua > 0;
+  return q;
+}
+// posición (ua) en el sistema del cielo: X, Y en el plano del cielo, Z hacia el observador (Ω = 0)
+function posicion(q, t, out) {
+  const E = kepler(q.M0 + q.n * (t - q.tref), q.e);
+  const cE = Math.cos(E), sE = Math.sin(E);
+  const x = q.a * (cE - q.e), y = q.a * q.sq * sE;         // en el plano orbital, x hacia el periastro
+  const co = Math.cos(q.om), so = Math.sin(q.om);
+  const xu = x * co - y * so, yu = x * so + y * co;        // r cos u, r sen u
+  out[0] = xu; out[1] = yu * Math.cos(q.inc); out[2] = yu * Math.sin(q.inc);
+  return out;
+}
+function velocidadZ(q, t) {                     // dZ/dt del planeta (ua/día)
+  const E = kepler(q.M0 + q.n * (t - q.tref), q.e);
+  const f = 2 * Math.atan2(Math.sqrt(1 + q.e) * Math.sin(E / 2), Math.sqrt(1 - q.e) * Math.cos(E / 2));
+  return q.n * q.a / q.sq * Math.sin(q.inc) * (Math.cos(q.om + f) + q.e * Math.cos(q.om));
+}
+function areaSolape(d, R, r) {
+  if (d >= R + r) return 0;
+  if (d <= R - r) return Math.PI * r * r;
+  if (d <= r - R) return Math.PI * R * R;
+  const k0 = Math.acos((d * d + r * r - R * R) / (2 * d * r)), k1 = Math.acos((d * d + R * R - r * r) / (2 * d * R));
+  return r * r * k0 + R * R * k1 - 0.5 * Math.sqrt(Math.max(0, (-d + r + R) * (d + r - R) * (d - r + R) * (d + r + R)));
+}
+
+// ---------------------------------------------------------------- escena
+const cv = $("cv"), fig = $("fig");
+const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true, logarithmicDepthBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(45, 1, 1e-6, 1e7);
+camara.position.set(0, 1, 3);
+const ctl = new THREE.OrbitControls(camara, cv);
+ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.zoomSpeed = 1.2;
+const etiquetas = new THREE.CSS2DRenderer();
+etiquetas.domElement.className = "etq";
+$("etq").replaceWith(etiquetas.domElement);
+escena.add(new THREE.AmbientLight(0xffffff, 0.10));
+const luz = new THREE.PointLight(0xffffff, 1.3, 0, 0);
+escena.add(luz);
+
+function texturaDisco(suave) {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  if (suave) { gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); }
+  else { gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.7, "rgba(255,255,255,1)"); gr.addColorStop(0.85, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); }
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const TEX_PUNTO = texturaDisco(false), TEX_HALO = texturaDisco(true);
+const GEO_ESFERA = new THREE.SphereGeometry(1, 48, 24);
+
+// Cuerpos fuera del encuadre: flecha en el borde con su nombre, en la dirección en que están.
+// Etiquetas que se tapan: se ocultan las de menor prioridad (masa o nivel jerárquico) mientras se solapan.
+const capaFuera = document.createElement("div"); capaFuera.className = "fuera";
+etiquetas.domElement.after(capaFuera);
+const vF = new THREE.Vector3(), poolF = [];
+function marcarFuera(lista) {
+  const W = fig.clientWidth, H = fig.clientHeight, mx = 60, my = 18;
+  let i = 0;
+  for (const c of lista || []) {
+    c.o.getWorldPosition(vF); vF.project(camara);
+    let x = vF.x, y = vF.y;
+    if (vF.z > 1) { x = -x; y = -y; if (Math.hypot(x, y) < 1e-6) y = -1; }   // detrás de la cámara
+    else if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
+    // al borde del rectángulo con márgenes, en la misma dirección desde el centro
+    const ax = (W / 2 - mx), ay = (H / 2 - my), sx = x * W / 2, sy = -y * H / 2;
+    const s = 1 / Math.max(Math.abs(sx) / ax, Math.abs(sy) / ay);
+    let el = poolF[i];
+    if (!el) { el = document.createElement("div"); el.innerHTML = "<b>➤</b><span></span>"; capaFuera.appendChild(el); poolF.push(el); }
+    el.style.display = "flex"; el.style.left = (W / 2 + sx * s) + "px"; el.style.top = (H / 2 + sy * s) + "px";
+    el.style.color = c.col || "#cfd6ee";
+    el.firstChild.style.transform = `rotate(${Math.atan2(sy, sx)}rad)`;
+    el.lastChild.textContent = c.nom;
+    i++;
+  }
+  for (; i < poolF.length; i++) poolF[i].style.display = "none";
+}
+const vE = new THREE.Vector3();
+function despejarEtiquetas(lista) {
+  const W = fig.clientWidth, H = fig.clientHeight, puestas = [];
+  (lista || []).slice().sort((a, b) => b.w - a.w).forEach(c => {
+    const el = c.l.element;
+    if (!c.l.visible || el.style.display === "none" || el.style.visibility === "hidden") return;
+    if (c.rapido) { el.style.opacity = "0"; return; }     // más de media vuelta por segundo: el nombre no se lee
+    c.l.getWorldPosition(vE); vE.project(camara);
+    const x = (vE.x + 1) / 2 * W, y = (1 - vE.y) / 2 * H;
+    if (!c.l.ancho) c.l.ancho = (el.textContent.length * 6.4 + 10);
+    const tapa = puestas.some(p => Math.abs(p.y - y) < 13 && Math.abs(p.x - x) < (p.a + c.l.ancho) / 2);
+    el.style.opacity = tapa ? "0" : "";
+    if (!tapa) puestas.push({x, y, a: c.l.ancho});
+  });
+}
+function etiqueta(texto, clase) {
+  const el = document.createElement("div"); el.className = "lbl " + (clase || "");
+  const sp = document.createElement("span"); sp.textContent = texto; el.appendChild(sp);
+  return new THREE.CSS2DObject(el);
+}
+function vaciar(obj) {
+  for (const h of [...obj.children]) {
+    vaciar(h);
+    if (h.element && h.element.parentNode) h.element.parentNode.removeChild(h.element);
+    if (h.geometry && h.geometry !== GEO_ESFERA) h.geometry.dispose();
+    if (h.material) h.material.dispose();
+    obj.remove(h);
+  }
+}
+
+// ---------------------------------------------------------------- estado
+let MODO = "exo";
+const MODOS = {};
+const S = {sis: null, pl: [], t: jdAhora(), vel: 1, juega: true, atras: false, kp: 1, ks: 1, sel: null};
+const grupo = new THREE.Group(); escena.add(grupo);
+let estrella, halo, puntos, planetasMalla = [], etqPl = [], etqEst, gOrb, gHz, gSS, flecha;
+const tmp = [0, 0, 0];
+
+function construir(s) {
+  if (MODO !== "exo") cambiarModo("exo", true);
+  vaciar(grupo); grupo.position.set(0, 0, 0);
+  S.sis = s; S.sel = null; $("info").style.display = "none";
+  $("exoAct").textContent = s.n; $("dExoSis").open = false;
+  S.pl = s.p.map(p => prepararPlaneta(p, s));
+  const rs = (s.R || 1) * R_SOL;
+  const colE = colorTeff(s.T);
+  estrella = new THREE.Mesh(GEO_ESFERA, new THREE.MeshBasicMaterial({color: colE}));
+  estrella.userData.R = rs;
+  grupo.add(estrella);
+  halo = new THREE.Sprite(new THREE.SpriteMaterial({map: TEX_HALO, color: colE, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9}));
+  grupo.add(halo);
+  etqEst = etiqueta(s.n, "st"); grupo.add(etqEst);
+  // planetas
+  planetasMalla = []; etqPl = [];
+  for (const q of S.pl) {
+    const m = new THREE.Mesh(GEO_ESFERA, new THREE.MeshStandardMaterial({color: q.col, roughness: 1, metalness: 0}));
+    grupo.add(m); planetasMalla.push(m);
+    const l = etiqueta(q.l); grupo.add(l); etqPl.push(l);
+  }
+  // puntos de tamaño fijo en pantalla
+  const n = S.pl.length + 1;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * n), 3));
+  const cols = new Float32Array(3 * n);
+  colE.toArray(cols, 0);
+  S.pl.forEach((q, k) => new THREE.Color(q.col).toArray(cols, 3 * (k + 1)));
+  g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  puntos = new THREE.Points(g, new THREE.PointsMaterial({size: 7, sizeAttenuation: false, vertexColors: true, map: TEX_PUNTO, transparent: true, depthWrite: false, alphaTest: 0.05}));
+  puntos.renderOrder = 2; puntos.frustumCulled = false;
+  grupo.add(puntos);
+  // órbitas
+  gOrb = new THREE.Group(); grupo.add(gOrb);
+  for (const q of S.pl) {
+    const N = 720, arr = new Float32Array(3 * (N + 1));
+    const co = Math.cos(q.om), so = Math.sin(q.om);
+    for (let k = 0; k <= N; k++) {
+      const E = DOSPI * k / N, x = q.a * (Math.cos(E) - q.e), y = q.a * q.sq * Math.sin(E);
+      const yu = x * so + y * co;
+      arr[3 * k] = x * co - y * so; arr[3 * k + 1] = yu * Math.cos(q.inc); arr[3 * k + 2] = yu * Math.sin(q.inc);
+    }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    const dash = q.est.has("i") || q.est.has("e");
+    const mat = dash ? new THREE.LineDashedMaterial({color: q.col, transparent: true, opacity: 0.6, dashSize: q.a * 0.04, gapSize: q.a * 0.03})
+                     : new THREE.LineBasicMaterial({color: q.col, transparent: true, opacity: 0.6});
+    const ln = new THREE.Line(lg, mat); if (dash) ln.computeLineDistances();
+    gOrb.add(ln);
+  }
+  // plano de referencia: el del planeta más interior
+  const iRef = S.pl[0].inc;
+  gHz = new THREE.Group(); grupo.add(gHz);
+  if (s.hz) {
+    const [v, d, mx, ma] = s.hz;
+    const opt = new THREE.Mesh(new THREE.RingGeometry(v, ma, 256), new THREE.MeshBasicMaterial({color: 0x3fae6a, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false}));
+    const con = new THREE.Mesh(new THREE.RingGeometry(d, mx, 256), new THREE.MeshBasicMaterial({color: 0x3fae6a, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false}));
+    gHz.add(opt, con);
+  }
+  gHz.rotation.x = iRef;
+  gSS = new THREE.Group(); grupo.add(gSS);
+  for (const [nom, a] of SS) {
+    const N = 256, arr = new Float32Array(3 * (N + 1));
+    for (let k = 0; k <= N; k++) { arr[3 * k] = a * Math.cos(DOSPI * k / N); arr[3 * k + 1] = a * Math.sin(DOSPI * k / N); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    const ln = new THREE.Line(lg, new THREE.LineDashedMaterial({color: 0x6f7896, dashSize: a * 0.05, gapSize: a * 0.05, transparent: true, opacity: 0.7}));
+    ln.computeLineDistances(); gSS.add(ln);
+    const l = etiqueta(nom, "ref"); l.position.set(a * Math.cos(-0.5), a * Math.sin(-0.5), 0); gSS.add(l);
+  }
+  gSS.rotation.x = iRef;
+  const amax = Math.max(...S.pl.map(q => q.a * (1 + q.e)));
+  flecha = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), amax * 1.35, 0x8fb7ff, amax * 0.08, amax * 0.035);
+  const lf = etiqueta("hacia la Tierra", "ref"); lf.position.set(0, 0, amax * 1.4); flecha.add(lf);
+  grupo.add(flecha);
+  S.amax = amax;
+  // velocidad: el planeta más interior da una vuelta en unos 8 s
+  const Pmin = Math.min(...S.pl.map(q => q.P));
+  fijarVelocidad(Pmin / 8);
+  vista("oblicua");
+  aplicarVisibilidad();
+  ficha();
+  hud();
+  $("load").style.display = "none";
+  document.querySelectorAll("#lista button").forEach(b => b.classList.toggle("sel", b.dataset.n === s.n));
+  history.replaceState(null, "", "#exo/" + encodeURIComponent(s.n));
+}
+
+function aplicarVisibilidad() {
+  $("fEst").disabled = $("eEst").disabled = !$("oOr").checked;     // el deslizador solo actúa con las estelas
+  if (MODO !== "exo") { MODOS[MODO].visibilidad(); return; }
+  if (!S.sis) return;
+  gOrb.visible = $("oOr").checked;
+  gHz.visible = $("oHz").checked;
+  gSS.visible = $("oSS").checked;
+  flecha.visible = $("oTi").checked;
+  const nm = $("oNm").checked;
+  etqPl.forEach(l => l.visible = nm); etqEst.visible = nm;
+  gSS.children.forEach(c => { if (c.isCSS2DObject) c.visible = $("oSS").checked; });
+  $("curvas").style.display = $("oCu").checked ? "block" : "none";
+  // CSS2DRenderer no oculta los hijos de un grupo invisible: se hace a mano
+  for (const g of [gSS, flecha]) g.traverse(o => { if (o.isCSS2DObject) o.element.style.display = g.visible ? "" : "none"; });
+  etqPl.concat([etqEst]).forEach(l => l.element.style.display = nm ? "" : "none");
+}
+
+function vista(tipo) {
+  if (MODO !== "exo") { MODOS[MODO].vista(tipo); return; }
+  let ext = S.amax;
+  if ($("oHz").checked && S.sis.hz) ext = Math.max(ext, Math.min(S.sis.hz[3], 6 * S.amax));
+  const D = ext * 2.8;
+  const i = S.pl.length ? S.pl[0].inc : Math.PI / 2;
+  ctl.target.set(0, 0, 0);
+  if (tipo === "tierra") camara.position.set(0, 0, D);
+  else if (tipo === "polar") {             // normal al plano orbital (Ω = 0): (0, −sen i, cos i)
+    const nx = 0, ny = -Math.sin(i), nz = Math.cos(i);
+    camara.position.set(1e-4 * D, ny * D, nz * D + 1e-4 * D);
+  } else camara.position.set(D * 0.45, D * 0.55, D * 0.75);
+  ctl.update();
+}
+
+// ---------------------------------------------------------------- tiempo
+function fijarVelocidad(diasPorSeg) {
+  S.vel = diasPorSeg;
+  $("spd").value = Math.log10(diasPorSeg).toFixed(2);
+  textoVel();
+}
+function textoVel() {
+  if (MODO !== "exo" && MODOS[MODO].textoVel) { MODOS[MODO].textoVel(); return; }
+  $("spdv").textContent = `1 s de animación = ${textoDuracion(S.vel)}`;
+}
+$("spd").oninput = e => { S.vel = Math.pow(10, +e.target.value); textoVel(); };
+$("play").onclick = () => { S.juega = !S.juega; $("play").textContent = S.juega ? "Pausa" : "Reproducir"; $("play").setAttribute("aria-pressed", S.juega); };
+$("rev").onclick = () => { S.atras = !S.atras; $("rev").setAttribute("aria-pressed", S.atras); };
+$("hoy").onclick = () => { if (MODO !== "exo" && MODOS[MODO].hoy) MODOS[MODO].hoy(); else S.t = jdAhora(); };
+
+// ---------------------------------------------------------------- fotograma
+const vtmp = new THREE.Vector3();
+function anchoPixel(pos) {                 // tamaño en ua de un píxel a la distancia de pos
+  const d = camara.position.distanceTo(pos);
+  return 2 * d * Math.tan(camara.fov * GR / 2) / Math.max(1, fig.clientHeight);
+}
+function actualizar() {
+  if (!S.sis) return;
+  const pa = puntos.geometry.attributes.position.array;
+  pa[0] = pa[1] = pa[2] = 0;
+  const rs = estrella.userData.R * S.ks;
+  estrella.scale.setScalar(rs);
+  halo.scale.setScalar(Math.max(rs * 7, anchoPixel(estrella.position) * 34));
+  etqEst.position.set(0, 0, 0);
+  S.pl.forEach((q, k) => {
+    posicion(q, S.t, tmp);
+    const m = planetasMalla[k];
+    m.position.set(tmp[0], tmp[1], tmp[2]);
+    m.scale.setScalar(Math.max(q.Rua, 0.5 * R_TIE) * S.kp);
+    etqPl[k].position.copy(m.position);
+    pa[3 * k + 3] = tmp[0]; pa[3 * k + 4] = tmp[1]; pa[3 * k + 5] = tmp[2];
+  });
+  puntos.geometry.attributes.position.needsUpdate = true;
+}
+
+// curva de luz y velocidad radial en la ventana [t − 20 s·vel, t]
+const cvC = $("cvC"), gc = cvC.getContext("2d");
+function flujo(t) {
+  const R = S.sis.R ? S.sis.R * R_SOL : 0;
+  if (!R) return 1;
+  let f = 1;
+  const norm = 1 - U1 / 3 - U2 / 6;
+  for (const q of S.pl) {
+    if (!q.transita) continue;
+    posicion(q, t, tmp);
+    if (tmp[2] <= 0) continue;              // detrás de la estrella
+    const d = Math.hypot(tmp[0], tmp[1]);
+    const A = areaSolape(d, R, q.Rua);
+    if (A <= 0) continue;
+    const rr = Math.min(d / R, 1), mu = Math.sqrt(1 - rr * rr);
+    f -= A / (Math.PI * R * R) * (1 - U1 * (1 - mu) - U2 * (1 - mu) * (1 - mu)) / norm;
+  }
+  return f;
+}
+function velRadial(t) {
+  let v = 0;
+  for (const q of S.pl) if (q.K) v += q.K * velocidadZ(q, t) / (q.n * q.a / q.sq * Math.sin(q.inc) || 1);
+  return v;
+}
+function curvas() {
+  if (!$("oCu").checked || !S.sis) return;
+  const w = cvC.clientWidth, h = cvC.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (cvC.width !== Math.round(w * dpr)) { cvC.width = Math.round(w * dpr); cvC.height = Math.round(h * dpr); }
+  gc.setTransform(dpr, 0, 0, dpr, 0, 0); gc.clearRect(0, 0, w, h);
+  const N = Math.max(200, Math.min(900, Math.round(w))), span = VENTANA_S * S.vel, t1 = S.t;
+  const sgn = S.atras ? -1 : 1;
+  const F = new Float64Array(N), V = new Float64Array(N);
+  let fmin = 1;
+  for (let k = 0; k < N; k++) {
+    const t = t1 - sgn * span * (N - 1 - k) / (N - 1);
+    F[k] = flujo(t); V[k] = velRadial(t); if (F[k] < fmin) fmin = F[k];
+  }
+  const Kt = S.pl.reduce((s, q) => s + Math.abs(q.K), 0);
+  // profundidad máxima posible, para que la escala no salte
+  const R = S.sis.R ? S.sis.R * R_SOL : 0;
+  let dmax = 0;
+  for (const q of S.pl) if (q.transita && R) dmax = Math.max(dmax, Math.min(1, (q.Rua / R) ** 2) * 1.25);
+  const x0 = 58, x1 = w - 10, yA = [8, h / 2 - 6], yB = [h / 2 + 10, h - 16];
+  gc.font = "11px Inter, sans-serif"; gc.lineWidth = 1.3;
+  const panel = (y, lo, hi, datos, col, titulo, et) => {
+    gc.strokeStyle = "#1f2640"; gc.strokeRect(x0, y[0], x1 - x0, y[1] - y[0]);
+    gc.fillStyle = "#9aa3c0"; gc.textAlign = "left"; gc.fillText(titulo, x0 + 6, y[0] + 12);
+    gc.textAlign = "right"; gc.fillText(et[0], x0 - 4, y[0] + 9); gc.fillText(et[1], x0 - 4, y[1]);
+    if (!(hi > lo)) return;
+    gc.strokeStyle = col; gc.beginPath();
+    for (let k = 0; k < N; k++) {
+      const X = x0 + (x1 - x0) * k / (N - 1), Y = y[1] - (y[1] - y[0]) * (datos[k] - lo) / (hi - lo);
+      k ? gc.lineTo(X, Y) : gc.moveTo(X, Y);
+    }
+    gc.stroke();
+  };
+  if (dmax > 0) panel(yA, 1 - dmax, 1 + dmax * 0.12, F, "#ffcf6b", "Flujo relativo de la estrella (tránsitos)", [fmt(1 + dmax * 0.12, 4), fmt(1 - dmax, 4)]);
+  else panel(yA, 0, 0, F, "", "Flujo relativo: ningún planeta con inclinación y fase conocidas transita", ["", ""]);
+  if (Kt > 0) panel(yB, -1.1 * Kt, 1.1 * Kt, V, "#8fb7ff", "Velocidad radial de la estrella (m/s; positiva si se aleja)", [sig(1.1 * Kt, 2), "−" + sig(1.1 * Kt, 2)]);
+  else panel(yB, 0, 0, V, "", "Velocidad radial: faltan las masas", ["", ""]);
+  gc.fillStyle = "#9aa3c0"; gc.textAlign = "left";
+  gc.fillText("−" + textoDuracion(span), x0, h - 3); gc.textAlign = "right"; gc.fillText("ahora", x1, h - 3);
+}
+
+function hud() {
+  const s = S.sis;
+  $("hudT").textContent = s.n + (s.al ? " (" + s.al[0] + ")" : "");
+  const partes = [];
+  if (s.d != null) partes.push(`${sig(s.d, 3)} pc (${sig(s.d * 3.2616, 3)} años luz)`);
+  if (s.sp) partes.push(s.sp); else if (s.T) partes.push(`T_ef = ${fmt(s.T, 0)} K`);
+  partes.push(`${s.p.length} planeta${s.p.length > 1 ? "s" : ""}`);
+  if (s.cb) partes.push("circumbinario");
+  $("hudS").textContent = partes.join(" · ");
+}
+let ultimo = performance.now(), cuenta = 0;
+function bucle(ahora) {
+  const dt = Math.min(0.1, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (S.juega && (S.sis || MODO !== "exo")) S.t += (S.atras ? -1 : 1) * S.vel * dt;
+  const M = MODO === "exo" ? null : MODOS[MODO];
+  if (M) M.actualizar(dt); else actualizar();
+  ctl.update();
+  const d = camara.position.distanceTo(ctl.target);
+  camara.near = Math.max(d * 1e-5, 1e-12); camara.far = d * 1e5; camara.updateProjectionMatrix();
+  renderer.render(escena, camara);
+  etiquetas.render(escena, camara);
+  if (++cuenta % 2 === 0) { if (M) M.curvas(); else curvas(); }
+  if (M && M.marcas) { const r = M.marcas(); marcarFuera(r.fuera); if (cuenta % 3 === 0) despejarEtiquetas(r.etq); }
+  else marcarFuera(null);
+  if (MODO !== "fic" && MODO !== "edi" && MODO !== "ker") $("hudF").textContent = fechaLegible(S.t);
+  if (M) M.ficha_viva && M.ficha_viva();
+  else if (S.selQ && $("info").style.display === "block") fichaPlanetaViva();
+  requestAnimationFrame(bucle);
+}
+function ajustar() {
+  const w = fig.clientWidth, h = fig.clientHeight;
+  renderer.setSize(w, h, false); etiquetas.setSize(w, h);
+  camara.aspect = w / Math.max(1, h); camara.updateProjectionMatrix();
+}
+new ResizeObserver(ajustar).observe(fig);
+
+// ---------------------------------------------------------------- selección con el ratón
+let abajo = null;
+cv.addEventListener("pointerdown", e => abajo = [e.clientX, e.clientY]);
+cv.addEventListener("pointerup", e => {
+  if (!abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 5) return;
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (MODO !== "exo") { MODOS[MODO].clic(mx, my, r); return; }
+  if (!S.sis) return;
+  let mejor = null, dm = 16;
+  const cuerpos = [estrella].concat(planetasMalla);
+  cuerpos.forEach((m, k) => {
+    vtmp.copy(m.position).project(camara);
+    if (vtmp.z > 1) return;
+    const sx = (vtmp.x + 1) / 2 * r.width, sy = (1 - vtmp.y) / 2 * r.height, d = Math.hypot(sx - mx, sy - my);
+    if (d < dm) { dm = d; mejor = k; }
+  });
+  if (mejor === null) return;
+  mejor === 0 ? fichaEstrella() : fichaPlaneta(mejor - 1);
+});
+
+// ---------------------------------------------------------------- fichas
+const est = (q, c) => q.est.has(c) ? ' class="sup" title="Valor supuesto o deducido"' : "";
+function fichaEstrella() {
+  const s = S.sis; S.selQ = null;
+  const fil = [["Distancia", s.d != null ? `${sig(s.d, 4)} pc` : "—"], ["Tipo espectral", s.sp || "—"],
+    ["Temperatura efectiva", s.T ? fmt(s.T, 0) + " K" : "—"], ["Radio", s.R ? fmt(s.R, 3) + " R☉" : "—"],
+    ["Masa", s.M ? fmt(s.M, 3) + " M☉" : "—"], ["Luminosidad", s.L != null ? sig(Math.pow(10, s.L), 3) + " L☉" : "—"],
+    ["Metalicidad [Fe/H]", s.met != null ? fmt(s.met, 2) : "—"], ["Edad", s.edad != null ? fmt(s.edad, 2) + " Ga" : "—"]];
+  let notas = "";
+  if (s.cb) notas += "<div class='nota'>Planetas circumbinarios: giran alrededor de las dos estrellas; aquí se representa solo su órbita alrededor del centro de masas, sin la binaria interior.</div>";
+  else if (s.ns > 1) notas += `<div class='nota'>El sistema tiene ${s.ns} estrellas; solo se representa la anfitriona.</div>`;
+  if (s.hz) notas += (s.hzx ? "<div class='nota'>Temperatura efectiva fuera del intervalo de validez de Kopparapu (2600–7200 K): la zona habitable se ha extrapolado con T_ef = " + (s.T < 2600 ? "2600" : "7200") + " K.</div>" : "") + `<div class='nota'>Zona habitable conservadora: ${fmt(s.hz[1], 3)}–${fmt(s.hz[2], 3)} ua; optimista: ${fmt(s.hz[0], 3)}–${fmt(s.hz[3], 3)} ua.</div>`;
+  mostrarInfo(`<b>${s.n}</b>${s.al ? "<div class='nota'>También: " + s.al.join(", ") + "</div>" : ""}<table>${fil.map(f => `<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join("")}</table>${notas}`);
+}
+function fichaPlaneta(k) {
+  S.selQ = S.pl[k]; S.selK = k;
+  fichaPlanetaViva(true);
+}
+function fichaPlanetaViva(forzar) {
+  const q = S.selQ, s = S.sis;
+  posicion(q, S.t, tmp);
+  const r = Math.hypot(tmp[0], tmp[1], tmp[2]);
+  const dinam = `<tr><td>Distancia actual a la estrella</td><td>${sig(r, 4)} ua</td></tr><tr><td>Delante de la estrella (Z &gt; 0)</td><td>${tmp[2] > 0 ? "sí" : "no"}</td></tr>`;
+  if (!forzar) { const el = document.getElementById("dinam"); if (el) { el.innerHTML = dinam; return; } }
+  const fil = [
+    ["Periodo orbital", `<span${est(q, "P")}>${textoDuracion(q.P)}</span>`],
+    ["Semieje mayor", `<span${est(q, "a")}>${sig(q.a, 4)} ua</span>`],
+    ["Excentricidad", `<span${est(q, "e")}>${fmt(q.e, 3)}</span>`],
+    ["Inclinación respecto al plano del cielo", `<span${est(q, "i")}>${fmt(q.i, 2)}°</span>`],
+    ["Argumento del periastro ω", `<span${est(q, "w")}>${fmt(q.w, 1)}°</span>`],
+    ["Fase", q.est.has("fase") ? '<span class="sup">arbitraria</span>' : "desde T₀"],
+    ["Radio", q.R != null ? `${fmt(q.R, 2)} R⊕ (${fmt(q.R / 11.209, 3)} R<sub>J</sub>)` : "—"],
+    ["Masa", q.M != null ? `${sig(q.M, 3)} M⊕ (${sig(q.M / 317.83, 3)} M<sub>J</sub>)` : "—"],
+    ["Procedencia de la masa", PROC[q.mp] || "—"],
+    ["Semiamplitud de la velocidad radial", q.K ? sig(q.K, 3) + " m/s" : "—"],
+    ["Temperatura de equilibrio", q.teq ? fmt(q.teq, 0) + " K" : "—"],
+    ["Insolación", q.S != null ? sig(q.S, 3) + " S⊕" : "—"],
+    ["Descubrimiento", `${MET[q.met] || q.met}${q.an ? ", " + q.an : ""}`]];
+  let nota = "";
+  if (s.hz && q.S != null) {
+    const enHz = q.a >= s.hz[0] && q.a <= s.hz[3];
+    if (enHz) nota += `<div class='nota'>Su semieje mayor está dentro de la zona habitable ${q.a >= s.hz[1] && q.a <= s.hz[2] ? "conservadora" : "optimista"}.</div>`;
+  }
+  if (q.est.has("i")) nota += "<div class='nota'>Inclinación desconocida: la órbita se dibuja con trazo discontinuo y con i = 90°, y el planeta no interviene en la curva de luz.</div>";
+  mostrarInfo(`<b>${s.n} ${q.l}</b><table>${fil.map(f => `<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join("")}<tbody id="dinam">${dinam}</tbody></table>${nota}`);
+}
+function mostrarInfo(html) {
+  const el = $("info");
+  el.innerHTML = '<button class="x" aria-label="Cerrar">×</button>' + html;
+  el.style.display = "block";
+  el.querySelector(".x").onclick = () => { el.style.display = "none"; S.selQ = null; };
+}
+function ficha() {
+  const s = S.sis;
+  const filas = S.pl.map((q, k) => `<tr data-k="${k}"><td><span style="color:${q.col}">●</span> ${q.l}</td><td${est(q, "P")}>${sig(q.P, 3)}</td><td${est(q, "a")}>${sig(q.a, 3)}</td><td${est(q, "e")}>${fmt(q.e, 2)}</td><td${est(q, "i")}>${fmt(q.i, 1)}</td><td>${q.R != null ? fmt(q.R, 2) : "—"}</td><td>${q.M != null ? sig(q.M, 3) + (q.mp === "Msini" ? "*" : "") : "—"}</td></tr>`).join("");
+  $("ficha").innerHTML = `<div><b>${s.n}</b> <button class="btn chico" id="fE">Estrella</button></div>
+  <table class="pl"><thead><tr><th></th><th>P (d)</th><th>a (ua)</th><th>e</th><th>i (°)</th><th>R (R⊕)</th><th>M (M⊕)</th></tr></thead><tbody>${filas}</tbody></table>
+  <div class="nota">* masa mínima M·sen i. En naranja, valores supuestos o deducidos. Pulsa una fila para ver la ficha del planeta.</div>`;
+  $("fE").onclick = fichaEstrella;
+  $("ficha").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => fichaPlaneta(+tr.dataset.k));
+}
+
+// ---------------------------------------------------------------- búsqueda y filtros
+const DATOS = window.DATOS_EXO;   // puede faltar
+const porNombre = new Map();
+function iniciarCatalogo() {
+  const dl = $("dl"), frag = document.createDocumentFragment();
+  for (const s of DATOS.s) {
+    porNombre.set(s.n.toLowerCase(), s);
+    (s.al || []).forEach(a => porNombre.set(a.toLowerCase(), s));
+    const o = document.createElement("option"); o.value = s.n; frag.appendChild(o);
+    (s.al || []).forEach(a => { const o2 = document.createElement("option"); o2.value = a; frag.appendChild(o2); });
+  }
+  dl.appendChild(frag);
+  const f = DATOS.fuente;
+  $("fuente").textContent = `${f.catalogo}; catálogo descargado el ${f.fecha_catalogo}: ${DATOS.s.length} estrellas con ${DATOS.s.reduce((a, s) => a + s.p.length, 0)} planetas con órbita conocida`;
+  const DEST = [["TRAPPIST-1"], ["KOI-351", "Kepler-90"], ["Kepler-11"], ["TOI-178"], ["55 Cnc"], ["HD 10180"], ["HR 8799"], ["HD 80606"], ["51 Peg"], ["WASP-12"], ["Kepler-16"], ["PSR B1257+12"], ["Proxima Cen", "Próxima Cen."]];
+  for (const [n, et] of DEST) {
+    if (!porNombre.has(n.toLowerCase())) continue;
+    const b = document.createElement("button"); b.className = "btn chico"; b.textContent = et || n;
+    b.onclick = () => construir(porNombre.get(n.toLowerCase()));
+    $("dest").appendChild(b);
+  }
+  $("ley").innerHTML = CLASES.map(c => `<span><i style="background:${c.col}"></i>${c.nom}</span>`).join("") + `<span><i style="background:#9aa3c0"></i>radio desconocido</span><span>Trazo discontinuo: inclinación o excentricidad desconocidas</span>`;
+  filtrar();
+}
+function filtrar() {
+  const nmin = +$("fN").value, met = $("fM").value, dmax = +$("fD").value, orden = $("fO").value;
+  const PRIN = new Set(["T", "V", "I", "M", "P"]);
+  let r = DATOS.s.filter(s => s.p.length >= nmin && (s.d == null ? dmax > 1e8 : s.d <= dmax) &&
+    (!met || s.p.some(p => met === "otros" ? !PRIN.has(p.met) : p.met === met)));
+  if (orden === "d") r.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+  else if (orden === "a") r.sort((a, b) => a.n.localeCompare(b.n, "es", {numeric: true}));
+  const MAX = 300;
+  $("lista").innerHTML = r.slice(0, MAX).map(s => `<button data-n="${s.n.replace(/"/g, "&quot;")}" class="${S.sis === s ? "sel" : ""}"><span>${s.n}${s.al && s.al[0] && !/^(HD|HIP) /.test(s.al[0]) ? " · " + s.al[0] : ""}</span><span class="c">${s.p.length} pl. · ${s.d != null ? sig(s.d, 3) + " pc" : "—"}</span></button>`).join("");
+  $("lmsg").textContent = `${r.length} sistemas${r.length > MAX ? `; se muestran los ${MAX} primeros` : ""}.`;
+  $("lista").querySelectorAll("button").forEach(b => b.onclick = () => construir(porNombre.get(b.dataset.n.toLowerCase())));
+}
+["fN", "fM", "fD", "fO"].forEach(id => $(id).onchange = filtrar);
+$("sf").onsubmit = e => {
+  e.preventDefault();
+  const q = $("sq").value.trim().toLowerCase();
+  let s = porNombre.get(q);
+  if (!s && q) for (const [k, v] of porNombre) if (k.includes(q)) { s = v; break; }
+  $("smsg").textContent = s ? "" : "No se encuentra esa estrella en el catálogo.";
+  if (s) construir(s);
+};
+
+// ---------------------------------------------------------------- mandos de vista
+$("vT").onclick = () => vista("tierra");
+$("vP").onclick = () => vista("polar");
+$("vO").onclick = () => vista("oblicua");
+$("cerrarCurvas").onclick = () => {
+  $("oCu").checked = false;
+  if (MODO === "fic") $("fGraf").value = "no"; else if (MODO === "edi") $("eGraf").value = "no";
+  aplicarVisibilidad(); verAjus();
+};
+// la casilla de escala del espacio de fases solo aparece con esa gráfica elegida
+function verAjus() {
+  $("fAjus").closest("label").hidden = $("fGraf").value !== "fase";
+  $("eAjus").closest("label").hidden = $("eGraf").value !== "fase";
+}
+["oOr", "oNm", "oHz", "oSS", "oTi", "oCu", "oRo", "oDi", "oL1", "oJe", "oPu"].forEach(id => $(id).onchange = aplicarVisibilidad);
+function textoAumentos() {
+  S.kp = Math.pow(10, +$("kp").value); S.ks = Math.pow(10, +$("ks").value);
+  $("kpv").textContent = S.kp < 1.05 ? "1 (escala real)" : "×" + sig(S.kp, 2);
+  $("ksv").textContent = S.ks < 1.05 ? "1 (escala real)" : "×" + sig(S.ks, 2);
+}
+$("kp").oninput = textoAumentos; $("ks").oninput = textoAumentos; textoAumentos();
+$("bFs").onclick = () => {
+  const st = $("stage");
+  if (document.fullscreenElement) document.exitFullscreen(); else st.requestFullscreen && st.requestFullscreen();
+};
+document.addEventListener("fullscreenchange", () => { $("bFs").textContent = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa"; ajustar(); });
+$("bPanel").onclick = () => {
+  const st = $("stage"); st.classList.toggle("sinpanel");
+  $("bPanel").textContent = st.classList.contains("sinpanel") ? "Mostrar mandos" : "Ocultar mandos";
+  ajustar();
+};
+
+// ---------------------------------------------------------------- modos
+const INTRO = {
+  exo: "Sistemas planetarios del catálogo de exoplanetas confirmados, con sus órbitas keplerianas calculadas en tiempo real a partir de los elementos orbitales publicados.",
+  fic: "Sistemas ficticios, pero físicamente posibles, integrados con REBOUND por el programa de casos ficticios: coreografía en ocho, ciclos de Kozai-Lidov, coorbitales, salto entre estrellas, órbitas directas y retrógradas, circumbinario polar, planeta doble, cadena resonante y lunas de lunas.",
+  edi: "Compón un sistema a tu gusto (agujeros negros, estrellas de neutrones, enanas blancas, estrellas de cualquier tipo, planetas y lunas) o parte de una plantilla: se integra en directo en el navegador, con discos de acreción cuando una estrella llena su lóbulo de Roche y avisos de estabilidad, mareas y choques.",
+  ker: "Estrellas, nubes o manchas de plasma tratadas como partículas de prueba en el espacio-tiempo de un agujero negro en rotación (métrica de Kerr), a escalas de unos pocos a mil radios gravitatorios: horizonte, ergosfera, órbita circular estable más interna, precesión en campo fuerte, arrastre del sistema de referencia y dilatación temporal.",
+  est: "Binarias reales, binarias de rayos X con sus discos de acreción y el agujero negro del centro galáctico con las estrellas S, con los parámetros de los programas de Sistemas estelares."};
+const AYUDA_RATON = " Arrastra para girar la vista, usa la rueda o pellizca para acercarte o alejarte (con el botón derecho se desplaza el centro) y pulsa sobre un cuerpo para ver su ficha.";
+function cambiarModo(m, sinConstruir) {
+  $("obs").innerHTML = "";   // botones de imágenes observadas: solo los pone «Sistemas estelares»
+  const antes = MODO;
+  MODO = m;
+  const SIMS = ["fic", "edi", "ker"];
+  if (SIMS.includes(antes) && m !== antes && !SIMS.includes(m)) S.t = jdAhora();
+  $("tabExo").setAttribute("aria-current", m === "exo" ? "page" : "false");
+  $("tabEst").setAttribute("aria-current", m === "est" ? "page" : "false");
+  $("tabFic").setAttribute("aria-current", m === "fic" ? "page" : "false");
+  $("tabEdi").setAttribute("aria-current", m === "edi" ? "page" : "false");
+  $("tabKer").setAttribute("aria-current", m === "ker" ? "page" : "false");
+  $("pnKer").hidden = m !== "ker";
+  document.querySelectorAll(".soloKer").forEach(el => el.hidden = m !== "ker");
+  $("pnExo").hidden = m !== "exo"; $("pnEst").hidden = m !== "est"; $("pnFic").hidden = m !== "fic"; $("pnEdi").hidden = m !== "edi";
+  const sim = m === "fic" || m === "edi" || m === "ker";
+  document.querySelectorAll(".soloFic").forEach(el => el.hidden = m !== "fic");
+  document.querySelectorAll(".noFic").forEach(el => el.hidden = sim);
+  $("vT").textContent = sim ? "En el plano" : "Desde la Tierra";
+  $("vT").title = sim ? "Cámara en el plano de referencia de la simulación" : "Cámara en la dirección de la Tierra: plano del cielo";
+  $("oOrT").textContent = sim ? "Estelas" : "Órbitas";
+  $("hoy").textContent = m === "edi" || m === "ker" ? "Reiniciar" : m === "fic" ? "Inicio" : "Hoy";
+  document.querySelectorAll(".soloExo").forEach(el => el.hidden = m !== "exo");
+  document.querySelectorAll(".soloEst").forEach(el => el.hidden = m !== "est" && !(m === "edi" && el.classList.contains("soloEdi")));
+  document.querySelectorAll(".soloEdi").forEach(el => { if (!el.classList.contains("soloEst")) el.hidden = m !== "edi"; });
+  // en «Sistema a medida», Tiempo y Vista van debajo de las plantillas; en los demás apartados, en su sitio
+  { const r = document.querySelector(`.ranuraTV[data-m="${m}"]`); if (r) r.appendChild($("bloqueTV")); else $("anclaTV").after($("bloqueTV")); }
+  // en los casos ficticios y el editor, la gráfica se elige en «Gráfica» (con «Ninguna»): sin casilla aparte
+  const conGraf = m === "fic" || m === "edi";
+  $("oCu").closest("label").hidden = conGraf;
+  if (conGraf) $("oCu").checked = $(m === "fic" ? "fGraf" : "eGraf").value !== "no";
+  else if (antes === "fic" || antes === "edi") $("oCu").checked = true;
+  if (m !== "edi") ["oDi", "oL1", "oJe", "oPu"].forEach(id => { $(id).closest("label").hidden = false; });
+  document.querySelectorAll(".soloEstDisco").forEach(el => el.hidden = m === "edi");
+  $("intro").textContent = INTRO[m] + AYUDA_RATON;
+  $("info").style.display = "none";
+  $("ksT").textContent = m === "exo" ? "Aumento del radio de la estrella" : "Aumento del radio de los cuerpos";
+  $("oCuT").textContent = m === "exo" ? "Curva de luz y velocidad radial de la estrella" : m === "est" ? "Curvas de luz o de rayos X y velocidades radiales" : m === "edi" ? "Distancia del cuerpo elegido y error de la energía" : m === "ker" ? "Distancia y dilatación temporal de la partícula elegida" : "Excentricidad e inclinación del cuerpo elegido";
+  if (sinConstruir) return;
+  if (m === "exo") construir(S.sis || porNombre.get("trappist-1") || DATOS.s[0]);
+  else MODOS[m].iniciar();
+}
+$("tabExo").onclick = () => cambiarModo("exo");
+$("tabEst").onclick = () => { if (MODOS.est) cambiarModo("est"); };
+$("tabFic").onclick = () => { if (MODOS.fic) cambiarModo("fic"); };
+$("tabEdi").onclick = () => { if (MODOS.edi) cambiarModo("edi"); };
+$("tabKer").onclick = () => { if (MODOS.ker) cambiarModo("ker"); };
+function arrancar() {
+  if (!window.DATOS_EST || !MODOS.est) { $("tabEst").disabled = true; $("tabEst").title = "Faltan los datos (datos/estelares.js)"; }
+  if (!window.FICT_INDICE || !MODOS.fic) { $("tabFic").disabled = true; $("tabFic").title = "Faltan los datos (datos/ficticios_indice.js)"; }
+  if (!DATOS) {
+    $("load").textContent = "Faltan los datos (datos/exoplanetas.js). Ejecuta «Exoplanetas y sistemas estelares: animaciones 3D» desde el menú de programas.";
+  } else iniciarCatalogo();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith("est/") && MODOS.est) { cambiarModo("est", true); MODOS.est.iniciar(h.slice(4)); }
+  else if (h.startsWith("fic/") && MODOS.fic) { cambiarModo("fic", true); MODOS.fic.iniciar(h.slice(4)); }
+  else if ((h === "ker" || h.startsWith("ker/")) && MODOS.ker) { cambiarModo("ker", true); MODOS.ker.iniciar(h.slice(4)); }
+  else if ((h === "edi" || h.startsWith("edi/")) && MODOS.edi) { cambiarModo("edi", true); MODOS.edi.iniciar(h.slice(4)); }
+  else if (DATOS) {
+    const n = (h.startsWith("exo/") ? h.slice(4) : h).toLowerCase();
+    cambiarModo("exo", true);
+    construir(porNombre.get(n) || porNombre.get("trappist-1") || DATOS.s[0]);
+  }
+  verAjus();
+  ajustar();
+  requestAnimationFrame(bucle);
+}
+</script>
+<script src="js/estelares.js"></script>
+<script src="datos/ficticios_indice.js"></script>
+<script src="js/ficticios.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/kerr.js"></script>
+<script>arrancar();</script>
+</body>
+</html>
