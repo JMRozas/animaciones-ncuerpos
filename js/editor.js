@@ -1542,6 +1542,7 @@
       num("fRd", v => { c.rdisco = Math.max(v, 10); }); num("fAl", v => { c.alfa = Math.min(Math.max(v, 1e-4), 1); });
       $("fJet").onchange = () => { c.chorros = $("fJet").value === "1"; cambio(); };
     }
+    if (window.EDITOR_MUNDO) window.EDITOR_MUNDO.formulario(c, k);     // rotación, eje, albedo y color (js/mundo_editor.js)
   }
   function nombreLibre(base) {
     const usados = new Set(D.cuerpos.map(c => c.nombre));
